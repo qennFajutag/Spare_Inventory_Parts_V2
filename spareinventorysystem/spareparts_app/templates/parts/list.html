@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>Parts</h3>
+  {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('parts_create') }}" class="btn btn-primary"><i class="bi bi-plus"></i> Add Part</a>
+  {% endif %}
+  </div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-5">
+    <input type="text" class="form-control" name="search" placeholder="Search by part, supplier, or category" value="{{ search }}">
+  </div>
+  <div class="col-md-3">
+    <select name="category" class="form-select">
+      <option value="">All Categories</option>
+      {% for c in categories %}
+        <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select name="cond" class="form-select">
+      <option value="">All Conditions</option>
+      <option value="operational" {% if selected_condition_group == 'operational' %}selected{% endif %}>Operational</option>
+      <option value="attention" {% if selected_condition_group == 'attention' %}selected{% endif %}>Attention</option>
+      <option value="inactive" {% if selected_condition_group == 'inactive' %}selected{% endif %}>Inactive</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-outline-secondary w-100" type="submit"><i class="bi bi-search"></i> Filter</button>
+  </div>
+</form>
+
+{% set next_dir_name = 'asc' if (sort != 'part_name' or direction == 'desc') else 'desc' %}
+{% set next_dir_price = 'asc' if (sort != 'price' or direction == 'desc') else 'desc' %}
+{% set next_dir_qty = 'asc' if (sort != 'quantity' or direction == 'desc') else 'desc' %}
+
+<table class="table table-hover align-middle">
+  <thead>
+    <tr>
+      <th>Img</th>
+      <th>
+        <a href="{{ url_for('parts_list', search=search, category=selected_category, cond=selected_condition_group, sort='part_name', dir=next_dir_name) }}" class="text-decoration-none text-reset">
+          Name
+          {% if sort == 'part_name' %}
+            <i class="bi bi-caret-{{ 'up' if direction=='asc' else 'down' }}-fill"></i>
+          {% endif %}
+        </a>
+      </th>
+      <th>Category</th>
+      <th>Condition</th>
+      <th>Supplier</th>
+      <th>Supplier Contact</th>
+      <th>Compatibility</th>
+      <th>
+        <a href="{{ url_for('parts_list', search=search, category=selected_category, cond=selected_condition_group, sort='quantity', dir=next_dir_qty) }}" class="text-decoration-none text-reset">
+          Qty
+          {% if sort == 'quantity' %}
+            <i class="bi bi-caret-{{ 'up' if direction=='asc' else 'down' }}-fill"></i>
+          {% endif %}
+        </a>
+      </th>
+      <th>
+        <a href="{{ url_for('parts_list', search=search, category=selected_category, cond=selected_condition_group, sort='price', dir=next_dir_price) }}" class="text-decoration-none text-reset">
+          Price
+          {% if sort == 'price' %}
+            <i class="bi bi-caret-{{ 'up' if direction=='asc' else 'down' }}-fill"></i>
+          {% endif %}
+        </a>
+      </th>
+      <th>Added</th>
+      <th style="width: 170px;">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in parts %}
+      <tr class="{% if p.quantity <= low_stock_threshold %}table-danger{% endif %}">
+        <td>
+          {% if p.image_filename %}
+            <a href="#" data-bs-toggle="modal" data-bs-target="#imgModal" data-img="{{ url_for('static', filename='uploads/' ~ p.image_filename) }}" title="Click to view">
+              <img src="{{ url_for('static', filename='uploads/' ~ p.image_filename) }}" class="thumb-img" alt="img" />
+            </a>
+          {% else %}
+            <span class="text-muted">—</span>
+          {% endif %}
+        </td>
+        <td>{{ p.part_name }}</td>
+        <td>{{ p.category_name }}</td>
+        <td>
+          {% set badge = {
+            'NEW': 'success',
+            'USED': 'warning',
+            'REPAIRED': 'info',
+            'NEEDS_REPAIR': 'orange',
+            'DEFECTIVE': 'danger',
+            'CONDEMNED': 'dark'
+          }[p.condition] if p.condition else 'secondary' %}
+          {% set label = {
+            'NEW': 'New',
+            'USED': 'Used',
+            'REPAIRED': 'Repaired',
+            'NEEDS_REPAIR': 'For Repair',
+            'DEFECTIVE': 'Defective',
+            'CONDEMNED': 'Condemned'
+          }[p.condition] if p.condition else '-' %}
+          <span class="badge bg-{{ badge }}">{{ label }}</span>
+        </td>
+        <td>{{ p.supplier_name or '-' }}</td>
+        <td>{{ p.supplier_contact or '-' }}</td>
+        <td>{{ p.compatibility or '-' }}</td>
+        <td>{{ p.quantity }}</td>
+        <td>{{ p.price|currency }}</td>
+        <td>{{ p.added_date }}</td>
+        <td>
+          <a href="{{ url_for('parts_edit', part_id=p.id) }}" class="btn btn-sm btn-secondary">Edit</a>
+          {% if session.get('role') == 'admin' %}
+          <form action="{{ url_for('parts_delete', part_id=p.id) }}" method="post" class="d-inline" onsubmit="return confirm('Delete this part?')">
+            <button class="btn btn-sm btn-danger">Delete</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<!-- Image Preview Modal -->
+<div class="modal fade" id="imgModal" tabindex="-1" aria-labelledby="imgModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="imgModalLabel">Image Preview</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img id="imgModalPreview" src="" alt="Part image" class="img-fluid" style="max-height:70vh; object-fit:contain;" />
+      </div>
+    </div>
+  </div>
+  </div>
+
+<script>
+  const imgModal = document.getElementById('imgModal');
+  if (imgModal) {
+    imgModal.addEventListener('show.bs.modal', event => {
+      const trigger = event.relatedTarget;
+      const src = trigger?.getAttribute('data-img');
+      const preview = document.getElementById('imgModalPreview');
+      if (preview && src) {
+        preview.src = src;
+      }
+    });
+    imgModal.addEventListener('hidden.bs.modal', () => {
+      const preview = document.getElementById('imgModalPreview');
+      if (preview) preview.src = '';
+    });
+  }
+</script>
+{% endblock %}

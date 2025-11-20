@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3 class="mb-4">Dashboard</h3>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card text-bg-primary">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-1">{{ total_parts }}</div>
+            <div>Total Parts</div>
+          </div>
+          <div class="display-6">📦</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-bg-danger">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-1">{{ low_stock_count }}</div>
+            <div>Low Stock (≤ {{ low_stock_threshold }})</div>
+          </div>
+          <div class="display-6">⚠️</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-bg-success">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-1">{{ total_categories }}</div>
+            <div>Categories</div>
+          </div>
+          <div class="display-6">🗂️</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

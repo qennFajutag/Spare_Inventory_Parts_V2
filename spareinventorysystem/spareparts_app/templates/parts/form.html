@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>{{ 'Edit' if part else 'Add' }} Part</h3>
+<form method="post" class="mt-3" enctype="multipart/form-data">
+  <div class="row g-3">
+    {% if session.get('role') != 'staff' %}
+      <div class="col-md-6">
+        <label class="form-label">Part Name</label>
+        <input type="text" name="part_name" class="form-control" value="{{ part.part_name if part }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Category</label>
+        <select name="category" class="form-select" required>
+          {% for c in categories %}
+            <option value="{{ c }}" {% if (selected_category_name is defined and selected_category_name == c) or (part and c == part.category_name) %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Compatibility (optional)</label>
+        <input type="text" name="compatibility" class="form-control" value="{{ part.compatibility if part }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Condition</label>
+        {% set cond = (part.condition if part else 'NEW') %}
+        <select name="condition" class="form-select" required>
+          <option value="NEW" {% if cond == 'NEW' %}selected{% endif %}>New</option>
+          <option value="USED" {% if cond == 'USED' %}selected{% endif %}>Used</option>
+          <option value="REPAIRED" {% if cond == 'REPAIRED' %}selected{% endif %}>Repaired</option>
+          <option value="NEEDS_REPAIR" {% if cond == 'NEEDS_REPAIR' %}selected{% endif %}>For Repair</option>
+          <option value="DEFECTIVE" {% if cond == 'DEFECTIVE' %}selected{% endif %}>Defective</option>
+          <option value="CONDEMNED" {% if cond == 'CONDEMNED' %}selected{% endif %}>Condemned</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Price</label>
+        <input type="number" name="price" step="0.01" min="0" class="form-control" value="{{ part.price if part else 0 }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Supplier Name</label>
+        <input type="text" name="supplier_name" class="form-control" value="{{ part.supplier_name if part }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Supplier Contact</label>
+        <input type="text" name="supplier_contact" class="form-control" value="{{ part.supplier_contact if part }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Select Supplier (optional)</label>
+        <select name="supplier_select" class="form-select">
+          <option value="">-- None --</option>
+          {% for s in suppliers %}
+            <option value="{{ s }}" {% if part and part.supplier_name == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <small class="text-muted">Selecting a supplier will auto-fill name/contact if left empty.</small>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Image</label>
+        <input type="file" name="image" accept="image/*" class="form-control">
+        {% if part and part.image_filename %}
+          <small class="text-muted">Current: {{ part.image_filename }}</small>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="col-md-3">
+      <label class="form-label">Quantity</label>
+      <input type="number" name="quantity" min="0" class="form-control" value="{{ part.quantity if part else 0 }}" required>
+    </div>
+    {% if session.get('role') == 'staff' %}
+    <div class="col-md-4">
+      <label class="form-label">Condition (limited)</label>
+      {% set cond = (part.condition if part else 'NEW') %}
+      <select name="condition" class="form-select">
+        <option value="" {% if not cond %}selected{% endif %}>-- keep current --</option>
+        <option value="USED" {% if cond == 'USED' %}selected{% endif %}>Used</option>
+        <option value="NEEDS_REPAIR" {% if cond == 'NEEDS_REPAIR' %}selected{% endif %}>For Repair</option>
+        <option value="REPAIRED" {% if cond == 'REPAIRED' %}selected{% endif %}>Repaired</option>
+      </select>
+      <small class="text-muted">Staff can switch among Used, For Repair, Repaired.</small>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label">Note (for stock log)</label>
+      <input type="text" name="note" class="form-control" placeholder="Optional note" />
+    </div>
+    {% endif %}
+  </div>
+  <div class="mt-3">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a href="{{ url_for('parts_list') }}" class="btn btn-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
